@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Say It Out</string>
+    <string name="settings_title">Say It Out 設定</string>
+    <string name="ime_name">Say It Out 語音鍵盤</string>
+    <string name="subtype_label">繁體中文語音</string>
+    <string name="a11y_label">Say It Out 自動填入</string>
+    <string name="a11y_desc">只在你點 Say It Out 泡泡送出文字的那一刻，找到目前的輸入框把字填進去；另外只讀取鍵盤的位置，讓泡泡自動避開。不會監看或記錄畫面上的文字。</string>
+    <string name="bubble_launcher">Say It Out 泡泡</string>
+    <string name="shortcut_start">啟動泡泡</string>
+    <string name="shortcut_stop">關閉泡泡</string>
+    <string name="tile_label">Say It Out 泡泡</string>
+    <string name="guide_title">Say It Out 使用教學</string>
+</resources>

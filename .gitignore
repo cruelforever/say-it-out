@@ -1,0 +1,12 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+*.apk
+
+# 簽章檔，不能公開
+*.keystore
+*.jks
+signing.properties

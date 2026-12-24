@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主畫面「Say It Out 泡泡」圖示：灰黑圓底＋白色麥克風 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FF2B2B2B" />
+        </shape>
+    </item>
+    <item
+        android:bottom="12dp"
+        android:drawable="@drawable/ic_mic"
+        android:left="12dp"
+        android:right="12dp"
+        android:top="12dp" />
+</layer-list>

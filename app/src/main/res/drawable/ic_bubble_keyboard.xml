@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 泡泡錄音中：App 圖示裡的鍵盤（點一下結束錄音、把字打出來） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
+    <group android:translateX="-29" android:translateY="-41">
+        <path
+            android:pathData="M35,56h38a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-38a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3z"
+            android:strokeWidth="2.5"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M38,60h4v4h-4zM45,60h4v4h-4zM52,60h4v4h-4zM59,60h4v4h-4zM66,60h4v4h-4zM38,66h4v4h-4zM45,66h4v4h-4zM52,66h4v4h-4zM59,66h4v4h-4zM66,66h4v4h-4zM44,72h20v2.5h-20z" />
+    </group>
+</vector>

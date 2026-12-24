@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 泡泡待命：App 圖示裡的麥克風（點一下開始錄音） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="36"
+    android:viewportHeight="36">
+    <group android:translateX="-36" android:translateY="-20.5">
+        <path
+            android:fillColor="#FF8AB4F8"
+            android:pathData="M48,30a6,6 0 0 1 12,0v10a6,6 0 0 1 -12,0z" />
+        <path
+            android:pathData="M43,39a11,11 0 0 0 22,0"
+            android:strokeWidth="3"
+            android:strokeColor="#FF8AB4F8"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M54,50V53"
+            android:strokeWidth="3"
+            android:strokeColor="#FF8AB4F8"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

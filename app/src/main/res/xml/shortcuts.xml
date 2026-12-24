@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_bubble_launcher"
+        android:shortcutId="bubble_start"
+        android:shortcutLongLabel="@string/shortcut_start"
+        android:shortcutShortLabel="@string/shortcut_start">
+        <intent
+            android:action="pro.luyc.sayitkb.START_BUBBLE"
+            android:targetClass="pro.luyc.sayitkb.BubbleLauncherActivity"
+            android:targetPackage="pro.luyc.sayitkb" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_bubble_launcher"
+        android:shortcutId="bubble_stop"
+        android:shortcutLongLabel="@string/shortcut_stop"
+        android:shortcutShortLabel="@string/shortcut_stop">
+        <intent
+            android:action="pro.luyc.sayitkb.STOP_BUBBLE_UI"
+            android:targetClass="pro.luyc.sayitkb.BubbleLauncherActivity"
+            android:targetPackage="pro.luyc.sayitkb" />
+    </shortcut>
+</shortcuts>
