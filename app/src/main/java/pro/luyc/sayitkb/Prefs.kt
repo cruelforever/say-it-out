@@ -18,8 +18,18 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("vocabulary", v).apply()
 
     var cleanupPrompt: String
-        get() = sp.getString("cleanup_prompt", null) ?: Prompts.DEFAULT_CLEANUP
-        set(v) = sp.edit().putString("cleanup_prompt", v).apply()
+        get() {
+            val saved = sp.getString("cleanup_prompt", null)
+            // 沒存過，或存的是舊版預設（沒自己改過）：用目前的預設
+            return if (saved == null || saved.trim() == Prompts.LEGACY_DEFAULT_CLEANUP.trim()) Prompts.DEFAULT_CLEANUP
+            else saved
+        }
+        set(v) {
+            // 跟預設一樣就不另外存，以後預設更新時才會跟著更新
+            val e = sp.edit()
+            if (v.trim() == Prompts.DEFAULT_CLEANUP.trim()) e.remove("cleanup_prompt") else e.putString("cleanup_prompt", v)
+            e.apply()
+        }
 
     var cleanupEnabled: Boolean
         get() = sp.getBoolean("cleanup_enabled", true)

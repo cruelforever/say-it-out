@@ -45,6 +45,6 @@ gradle assembleFullRelease
 
 ## 授權與致謝
 - © 2026 盧育成 (LuYC), Yuchen Lu，採用 [MIT 授權](./LICENSE)。
-- AI 整理的提示詞、詞彙的帶法和防幻覺規則，取自 [SayIt](https://github.com/chenjackle45/SayIt)（MIT License，Copyright (c) 2026 Tai-Cheng Chen）。感謝原作者。
+- AI 整理的提示詞、詞彙的帶法和防幻覺規則，取自或改寫自 [SayIt](https://github.com/chenjackle45/SayIt)（MIT License，Copyright (c) 2026 Tai-Cheng Chen）。感謝原作者。
 - 完整的第三方授權聲明見 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 - 這不是 SayIt 的官方 Android 版。

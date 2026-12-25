@@ -7,7 +7,7 @@
 來源：https://github.com/chenjackle45/SayIt
 
 使用範圍：
-- `app/src/main/java/pro/luyc/sayitkb/Prompts.kt` 的 `DEFAULT_CLEANUP`：逐字沿用 SayIt 的繁中（zh-TW）校對提示詞
+- `app/src/main/java/pro/luyc/sayitkb/Prompts.kt` ：預設提示詞改寫自 SayIt 的繁中（zh-TW）校對提示詞；`LEGACY_DEFAULT_CLEANUP` 逐字保留 SayIt 舊版原文
 - 詞彙附加格式、Groq／Claude／OpenAI 的 API 參數設定、防幻覺規則、字典匯入／匯出的 JSON 格式：參考 SayIt 的做法，在 Android 上重新撰寫
 
 ```

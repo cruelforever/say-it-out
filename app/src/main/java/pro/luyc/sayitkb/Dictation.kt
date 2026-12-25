@@ -102,10 +102,11 @@ object Dictation {
                 ?: return Outcome(raw, "完成（${provider.label} 的 API key 還沒設定，已用原文）")
             onProgress("整理中…")
             return try {
-                val cleaned = LlmClient.cleanup(
+                val prompt = prefs.cleanupPrompt
+                val cleaned = Prompts.stripTranscriptTag(LlmClient.cleanup(
                     provider, llmKey, prefs.model(provider),
-                    Prompts.buildSystemPrompt(prefs.cleanupPrompt, terms), raw
-                )
+                    Prompts.buildSystemPrompt(prompt, terms), Prompts.wrapTranscript(prompt, raw)
+                ))
                 // 校對只會加標點，長度暴增 2 倍以上代表 AI 在「回答」而不是整理（SayIt 同規則）
                 if (cleaned.isNotEmpty() && cleaned.length <= raw.length * 2) Outcome(cleaned, "完成")
                 else Outcome(raw, "完成（整理結果異常，已改用原文）")

@@ -298,7 +298,7 @@ class SettingsActivity : Activity() {
 
         // 6. 提示詞
         col.addView(section("提示詞", "AI 整理提示詞"))
-        col.addView(info("預設取自 SayIt 桌面版（MIT 授權）的繁中校對規則。"))
+        col.addView(info("預設改寫自 SayIt（MIT 授權）的繁中校對規則，會補句尾標點、數字加千分位、依語意分段。可以自己改，改完按「儲存設定」。"))
         promptInput = multiline(prefs.cleanupPrompt, 8).apply { textSize = 13f }
         col.addView(promptInput)
         col.addView(button("還原預設提示詞") {
@@ -324,7 +324,7 @@ class SettingsActivity : Activity() {
         if (BuildConfig.SOURCE_URL.isNotEmpty()) {
             col.addView(button("查看原始碼（GitHub）") { Setup.openWeb(this, BuildConfig.SOURCE_URL) })
         }
-        col.addView(info("Say It Out 參考並沿用了開源專案 SayIt（chenjackle45/SayIt，MIT 授權，著作權人 Tai-Cheng Chen）的繁中校對提示詞與部分做法；麥克風圖形來自 Material Icons（Apache 2.0）。"))
+        col.addView(info("Say It Out 參考並沿用了開源專案 SayIt（chenjackle45/SayIt，MIT 授權，著作權人 Tai-Cheng Chen）的繁中校對提示詞與部分做法，不是 SayIt 官方版；麥克風圖形來自 Material Icons（Apache 2.0）。"))
         col.addView(button("查看第三方授權聲明全文") { showRaw("第三方授權聲明", R.raw.third_party_notices) })
         col.addView(info("\nSay It Out ${versionLabel()}\n轉文字：${GroqClient.WHISPER_MODEL}\n整理：見「AI 整理服務」\n內建簡轉繁：${if (Hant.available) "可用" else "這台手機沒有，改靠 AI 整理轉繁"}"))
 
