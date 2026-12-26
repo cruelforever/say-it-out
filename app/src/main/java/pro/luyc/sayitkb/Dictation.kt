@@ -67,7 +67,7 @@ class AudioRecorder(private val context: Context) {
     }
 
     companion object {
-        const val MAX_RECORD_MS = 5 * 60 * 1000 // 5 分鐘，遠低於 Groq、OpenAI 的 25 MB 上限
+        const val MAX_RECORD_MS = 5 * 60 * 1000 // 5 分鐘，遠低於各家 20～25 MB 的上限
         const val MIN_RECORD_MS = 400L
     }
 }

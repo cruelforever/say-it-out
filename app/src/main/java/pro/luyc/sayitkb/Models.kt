@@ -21,7 +21,17 @@ object Models {
         ModelOption("gpt-transcribe", "GPT Transcribe（預設）", "每小時錄音 $0.27"),
     )
 
-    fun forStt(p: LlmProvider): List<ModelOption> = if (p == LlmProvider.OPENAI) openAiStt else groqStt
+    /** 價格查自 Google 官方價目表（2026-12-26）；3.8 Flash 標 2027-01-01 起的價格。轉文字和整理用同一份。 */
+    private val gemini = listOf(
+        ModelOption("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite（預設）", "最快・便宜・有免費方案（付費 $0.30／$2.50）"),
+        ModelOption("gemini-3.8-flash", "Gemini 3.8 Flash", "品質較高・較慢・有免費方案（付費 $1.50／$7.50）"),
+    )
+
+    fun forStt(p: LlmProvider): List<ModelOption> = when (p) {
+        LlmProvider.OPENAI -> openAiStt
+        LlmProvider.GEMINI -> gemini
+        else -> groqStt
+    }
 
     fun forProvider(p: LlmProvider): List<ModelOption> = when (p) {
         LlmProvider.GROQ -> listOf(
@@ -37,5 +47,6 @@ object Models {
             ModelOption("gpt-6-luna", "GPT-6 Luna（預設）", "最快・最便宜（$0.10／$0.50）"),
             ModelOption("gpt-5.6-luna", "GPT-5.6 Luna", "品質較高・較貴（$0.20／$1.20）"),
         )
+        LlmProvider.GEMINI -> gemini
     }
 }

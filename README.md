@@ -2,11 +2,11 @@
 
 Android 版的 SayIt 風格語音輸入：一個只有麥克風的語音鍵盤，講完會整理成繁體中文，直接送進目前在打字的 app。
 
-流程：錄音 → 語音轉文字（Groq 或 OpenAI）→ 簡轉繁 → AI 整理（Groq、OpenAI 或 Claude）→ 輸入框
+流程：錄音 → 語音轉文字（Groq、Gemini 或 OpenAI）→ 簡轉繁 → AI 整理（Groq、Gemini、OpenAI 或 Claude）→ 輸入框
 
 ## 安裝（手機）
 1. 到這個 repo 的 [Releases](../../releases)，下載最新的 `SayItKeyboard-N.apk` 並安裝。第一次安裝時要允許瀏覽器「安裝不明應用程式」。
-2. 打開「Say It Out」app，照步驟 1～3 設定：授權麥克風 → 啟用鍵盤 → 選一家 AI 服務（Groq 或 OpenAI），貼上那家的 API key。
+2. 打開「Say It Out」app，照步驟 1～3 設定：授權麥克風 → 啟用鍵盤 → 選一家 AI 服務（Groq、Gemini 或 OpenAI），貼上那家的 API key。
 3. 平常一樣用 Gboard 打字；要講話時點鍵盤切換鈕（地球或鍵盤圖示）切到「Say It Out 語音鍵盤」。
 
 ## 使用
@@ -29,8 +29,8 @@ Android 版的 SayIt 風格語音輸入：一個只有麥克風的語音鍵盤�
 - 設定頁最上方固定有泡泡開關，也可以勾選「打開本 app 時自動啟動泡泡」。
 
 ## 隱私
-- 需要自備 Groq 或 OpenAI 的 API key（擇一）。key 只存在你的手機上，用 Android Keystore 加密保存。
-- 錄音會傳到你選用的 Groq 或 OpenAI 轉成文字，文字會傳到你選用的 AI 服務整理。開發者沒有伺服器，收不到你的內容。
+- 需要自備 Groq、Google Gemini 或 OpenAI 的 API key（擇一）。key 只存在你的手機上，用 Android Keystore 加密保存。
+- 錄音會傳到你選用的 Groq、Gemini 或 OpenAI 轉成文字，文字會傳到你選用的 AI 服務整理。開發者沒有伺服器，收不到你的內容。Gemini 免費方案的內容會被 Google 用來改進產品。
 - 完整內容見 [隱私權政策](./PRIVACY.md)。
 
 ## 自己編譯

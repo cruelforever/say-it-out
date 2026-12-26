@@ -262,16 +262,16 @@ class SettingsActivity : Activity() {
         }, weight())
         col.addView(llmKeyRow)
 
-        // 4. 詞彙
-        vocabHeader = section("詞彙", "專有名詞詞彙")
+        // 4. 常用字
+        vocabHeader = section("常用字", "常用字登記")
         col.addView(vocabHeader)
-        col.addView(info("在下面的格子輸入一個詞，按「新增」就會加進字典並自動儲存。"))
+        col.addView(info("把常被聽錯的詞登記在這裡，會更容易寫對。例如：家人姓名、公司名稱、綽號、工作專有名詞等等。\n一次輸入一個，按「新增」就會自動儲存。"))
         val addRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val newTermInput = EditText(this).apply {
-            hint = "輸入新詞彙，例：窩溝封填"
+            hint = "輸入一個常用字"
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_DONE
         }
@@ -530,7 +530,7 @@ class SettingsActivity : Activity() {
             setSelection(old.length)
         }
         AlertDialog.Builder(this)
-            .setTitle("編輯詞彙")
+            .setTitle("編輯常用字")
             .setView(LinearLayout(this).apply {
                 setPadding(dp(20), dp(8), dp(20), 0)
                 addView(input, LinearLayout.LayoutParams(
@@ -540,7 +540,7 @@ class SettingsActivity : Activity() {
                 val new = input.text.toString().trim().replace(Regex("\\s+"), " ")
                 val terms = currentTerms()
                 when {
-                    new.isEmpty() -> toast("詞彙不能是空的；要刪掉請按「刪除」")
+                    new.isEmpty() -> toast("常用字不能是空的；要刪掉請按「刪除」")
                     new == old -> {}
                     terms.any { it != old && it.equals(new, ignoreCase = true) } ->
                         toast("「$new」已經在字典裡了")
@@ -564,7 +564,7 @@ class SettingsActivity : Activity() {
     /** 新增單一詞彙：去空白、檢查重複（大小寫視為相同），加到字典最後並立即儲存。 */
     private fun addTerm(input: EditText) {
         val term = input.text.toString().trim().replace(Regex("\\s+"), " ")
-        if (term.isEmpty()) { toast("請先輸入詞彙"); return }
+        if (term.isEmpty()) { toast("請先輸入常用字"); return }
         val existing = currentTerms()
         if (existing.any { it.equals(term, ignoreCase = true) }) {
             toast("「$term」已經在字典裡了")
@@ -614,7 +614,7 @@ class SettingsActivity : Activity() {
         val main = prefs.sttProvider
         mainGroup.check(4000 + LlmProvider.stt.indexOf(main)) // 在使用教學換過的話，回來要跟著變
         keyState.text = if (prefs.hasApiKey()) "✅ ${main.short} key 已設定" else "❌ ${main.short} key 尚未設定"
-        setHint(keyInput, "貼上 ${main.keyHint} 開頭的 key")
+        setHint(keyInput, main.keyPrompt)
         mainHint.text = Setup.keySteps(main)
         applyKeyButton.text = "申請 key（開啟 ${main.short} 網站）"
         overlayState.text = if (Settings.canDrawOverlays(this)) "✅ 已授權顯示在上層" else "❌ 尚未授權顯示在上層"
@@ -631,12 +631,13 @@ class SettingsActivity : Activity() {
             llmKeyRow.visibility = View.GONE
             llmApplyButton.visibility = View.GONE
         } else {
-            llmKeyState.text = if (prefs.hasKey(p)) "✅ ${p.short} key 已設定" else "❌ ${p.short} key 尚未設定（沒設定時會直接送出原文）"
+            llmKeyState.text = (if (prefs.hasKey(p)) "✅ ${p.short} key 已設定" else "❌ ${p.short} key 尚未設定（沒設定時會直接送出原文）") +
+                if (p == LlmProvider.GEMINI) "\n${Setup.GEMINI_NOTICE}" else ""
             llmKeyInput.visibility = View.VISIBLE
             llmKeyRow.visibility = View.VISIBLE
             llmApplyButton.visibility = View.VISIBLE
             llmApplyButton.text = "申請 key（開啟 ${p.short} 網站）"
-            setHint(llmKeyInput, "貼上 ${p.keyHint} 開頭的 ${p.short} key")
+            setHint(llmKeyInput, p.keyPrompt)
         }
         val todo = listOf(Setup.micOk(this), prefs.hasApiKey(), Setup.overlayOk(this), Setup.autofillOk(this)).count { !it }
         guideButton.text = if (todo == 0) "使用教學" else "使用教學（還有 $todo 項沒開）"
@@ -813,7 +814,7 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "這是 ${owner.short} 的 key，這裡要貼 ${p.short} 的，沒有儲存", Toast.LENGTH_LONG).show()
             return true
         }
-        if (owner == null) toast("提醒：${p.short} key 通常是 ${p.keyHint} 開頭，已照樣儲存")
+        if (owner == null && p.keyHint.isNotEmpty()) toast("提醒：${p.short} key 通常是 ${p.keyHint} 開頭，已照樣儲存")
         return false
     }
 
@@ -882,7 +883,7 @@ class SettingsActivity : Activity() {
         saveCustomModelIfAny()
         prefs.cleanupEnabled = cleanupSwitch.isChecked
         prefs.autoSwitchBack = autoSwitch.isChecked
-        toast("設定已儲存（詞彙 ${prefs.terms().size} 個）")
+        toast("設定已儲存（常用字 ${prefs.terms().size} 個）")
     }
 
     private fun versionLabel(): String = runCatching {

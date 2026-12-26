@@ -131,10 +131,10 @@ class GuideActivity : Activity() {
             { Setup.keyboardOk(this) }, "前往開啟", optional = true
         ) { Setup.openKeyboards(this) },
         Item(
-            "個人字典",
-            "把常被聽錯的人名、專有名詞加進去，會更容易寫對。",
+            "常用字登記",
+            "把常被聽錯的詞加進去，會更容易寫對。例如：家人姓名、公司名稱、綽號、工作專有名詞等等。",
             "按下面的按鈕，輸入一個詞，按「新增」。",
-            { prefs.terms().isNotEmpty() }, "新增詞彙", optional = true
+            { prefs.terms().isNotEmpty() }, "新增常用字", optional = true
         ) { openSettings("vocab") }
     )
 
@@ -198,7 +198,7 @@ class GuideActivity : Activity() {
         }, cardParams())
     }
 
-    /** 選 Groq 或 OpenAI；選了之後整頁重畫，下面的申請步驟跟著換。 */
+    /** 選轉文字的服務；選了之後整頁重畫，下面的申請步驟跟著換。 */
     private fun providerPicker() = RadioGroup(this).apply {
         setPadding(0, dp(6), 0, 0)
         for ((i, p) in LlmProvider.stt.withIndex()) {

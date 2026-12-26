@@ -19,13 +19,17 @@ object Setup {
     /** 主要服務的選項（步驟 3 和使用教學共用）。 */
     fun mainOption(p: LlmProvider) = when (p) {
         LlmProvider.OPENAI -> ModelOption(p.id, "OpenAI", "要先儲值才能用・語音每分鐘約 $0.0045 美元")
+        LlmProvider.GEMINI -> ModelOption(p.id, "Google Gemini", "有免費方案，但免費方案的內容會被 Google 拿去改進產品")
         else -> ModelOption(p.id, "Groq（推薦）", "有免費方案・速度快・每天有次數上限")
     }
 
     fun keySteps(p: LlmProvider) = when (p) {
         LlmProvider.OPENAI -> "登入 OpenAI 開發者平台，先在 Billing 儲值，再按 Create new secret key，複製 sk- 開頭的那串字。\n注意：這跟 ChatGPT 的月費是分開的，訂閱 ChatGPT 不能拿來抵。"
+        LlmProvider.GEMINI -> "用 Google 帳號登入 AI Studio，按「建立 API 金鑰」（Create API key），複製整串 key。\n$GEMINI_NOTICE"
         else -> "登入 Groq，按 Create API Key，複製 gsk_ 開頭的那串字。\n免費方案的次數上限會調整，以 Groq 網站公布的為準。"
     }
+
+    const val GEMINI_NOTICE = "注意：用免費方案時，錄音和文字會被 Google 用來改進產品，也可能有人工審閱，請不要說個資或機密。Google 的條款也不允許用在醫療或臨床用途。"
 
     fun micOk(c: Context) =
         c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
