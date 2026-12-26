@@ -67,7 +67,7 @@ class AudioRecorder(private val context: Context) {
     }
 
     companion object {
-        const val MAX_RECORD_MS = 5 * 60 * 1000 // 5 分鐘，遠低於 Groq 25 MB 上限
+        const val MAX_RECORD_MS = 5 * 60 * 1000 // 5 分鐘，遠低於 Groq、OpenAI 的 25 MB 上限
         const val MIN_RECORD_MS = 400L
     }
 }
@@ -84,11 +84,12 @@ object Dictation {
     }
 
     private fun runInner(prefs: Prefs, audio: File, durationMs: Long, onProgress: (String) -> Unit): Outcome {
-        val apiKey = prefs.apiKey() ?: return Outcome(null, "還沒設定 Groq API key")
+        val stt = prefs.sttProvider
+        val apiKey = prefs.apiKey(stt) ?: return Outcome(null, "還沒設定 ${stt.short} API key")
         val terms = prefs.terms()
         try {
             val raw = Hant.convert(
-                GroqClient.transcribe(apiKey, audio, Prompts.whisperPrompt(terms), prefs.whisperModel)
+                SttClient.transcribe(stt, apiKey, audio, terms, prefs.sttModel(stt))
             ).trim()
 
             // 幻覺防護（SayIt 第一層）：不到 1 秒卻吐出一長串字，視為幻覺
@@ -99,7 +100,7 @@ object Dictation {
 
             val provider = prefs.llmProvider
             val llmKey = prefs.apiKey(provider)
-                ?: return Outcome(raw, "完成（${provider.label} 的 API key 還沒設定，已用原文）")
+                ?: return Outcome(raw, "完成（${provider.short} 的 API key 還沒設定，已用原文）")
             onProgress("整理中…")
             return try {
                 val prompt = prefs.cleanupPrompt

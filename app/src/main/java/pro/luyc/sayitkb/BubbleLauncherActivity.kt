@@ -38,7 +38,7 @@ class BubbleLauncherActivity : Activity() {
         fun missing(context: Context, prefs: Prefs): String? = when {
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
                 "請先在設定頁授權麥克風"
-            !prefs.hasApiKey() -> "請先在設定頁貼上 Groq API key"
+            !prefs.hasApiKey() -> "請先在設定頁貼上 ${prefs.sttProvider.short} API key"
             !Settings.canDrawOverlays(context) -> "請先在設定頁授權「顯示在其他應用程式上層」"
             else -> null
         }

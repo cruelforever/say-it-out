@@ -16,6 +16,17 @@ import android.widget.Toast
 /** 各項設定「開了沒」的判斷，以及直接跳到對應系統頁面的捷徑。設定頁和教學頁共用。 */
 object Setup {
 
+    /** 主要服務的選項（步驟 3 和使用教學共用）。 */
+    fun mainOption(p: LlmProvider) = when (p) {
+        LlmProvider.OPENAI -> ModelOption(p.id, "OpenAI", "要先儲值才能用・語音每分鐘約 $0.0045 美元")
+        else -> ModelOption(p.id, "Groq（推薦）", "有免費方案・速度快・每天有次數上限")
+    }
+
+    fun keySteps(p: LlmProvider) = when (p) {
+        LlmProvider.OPENAI -> "登入 OpenAI 開發者平台，先在 Billing 儲值，再按 Create new secret key，複製 sk- 開頭的那串字。\n注意：這跟 ChatGPT 的月費是分開的，訂閱 ChatGPT 不能拿來抵。"
+        else -> "登入 Groq，按 Create API Key，複製 gsk_ 開頭的那串字。\n免費方案的次數上限會調整，以 Groq 網站公布的為準。"
+    }
+
     fun micOk(c: Context) =
         c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 

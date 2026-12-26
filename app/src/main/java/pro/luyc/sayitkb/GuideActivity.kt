@@ -11,6 +11,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 
@@ -27,6 +29,7 @@ class GuideActivity : Activity() {
         val done: () -> Boolean?, // null＝系統不讓 app 查詢狀態
         val button: String,
         val optional: Boolean = false,
+        val isKey: Boolean = false,
         val action: () -> Unit
     )
 
@@ -72,15 +75,15 @@ class GuideActivity : Activity() {
     private fun basics() = listOf(
         Item(
             "麥克風",
-            "用來錄下你說的話。只有你按下錄音時才會收音，錄音會傳到 Groq 轉成文字。",
+            "用來錄下你說的話。只有你按下錄音時才會收音，錄音會傳到你選的 AI 服務轉成文字。",
             "按下面的按鈕，選「使用應用程式時允許」。",
             { Setup.micOk(this) }, "允許使用麥克風"
         ) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC) },
         Item(
-            "Groq API key",
-            "語音轉文字靠 Groq 的服務，需要你自己的 key（像一把個人鑰匙）。用量算在你自己的 Groq 帳號。",
-            "① 按「申請 key」登入 Groq，按 Create API Key，複製 gsk_ 開頭的那串字。\n② 回到這個 app，按「貼上 key」，貼到「步驟 3」並按「儲存 key」。",
-            { prefs.hasApiKey() }, "貼上 key"
+            "AI 服務和 API key",
+            "語音轉文字靠 AI 公司的服務，需要你自己的 key（像一把個人鑰匙），用量算在你自己的帳號。選一家就好，之後可以再換。",
+            "① 按「申請 key」：${Setup.keySteps(prefs.sttProvider)}\n② 回到這個 app，按「貼上 key」，貼到「步驟 3」並按「儲存 key」。",
+            { prefs.hasApiKey() }, "貼上 key", isKey = true
         ) { openSettings("key") }
     )
 
@@ -115,6 +118,12 @@ class GuideActivity : Activity() {
     }
 
     private fun extras() = listOf(
+        Item(
+            "AI 整理換成別家",
+            "轉好的文字會再請 AI 去贅詞、補標點，平常跟上面選的同一家。想用 Claude 整理，或轉文字和整理各用一家，可以在這裡換。",
+            "按下面的按鈕，在「② AI 整理服務」選一家，貼上那家的 key。",
+            { prefs.llmProvider != prefs.sttProvider && prefs.hasKey(prefs.llmProvider) }, "選擇整理服務", optional = true
+        ) { openSettings("ai") },
         Item(
             "語音鍵盤",
             "不想用泡泡時的另一種方式：像切換注音、英文一樣，切到只有麥克風的鍵盤。",
@@ -172,16 +181,39 @@ class GuideActivity : Activity() {
                 addView(text(when (done) { true -> "✅ 完成"; false -> if (item.optional) "選用" else "尚未完成"; null -> "只需一次" }, 13f))
             })
             addView(text(item.why, 15f, top = 6))
+            if (item.isKey && done == true) {
+                addView(text("目前使用：${prefs.sttProvider.short}", 14f, top = 8))
+                addView(button("換一家或更換 key", true) { item.action() })
+            }
             if (done != true) {
+                if (item.isKey) addView(providerPicker())
                 addView(text("怎麼開：\n${item.how}", 14f, top = 8))
-                if (item.title == "Groq API key") {
-                    addView(button("申請 key（開啟 Groq 網站）", true) {
-                        Setup.openWeb(this@GuideActivity, "https://console.groq.com/keys")
+                if (item.isKey) {
+                    addView(button("申請 key（開啟 ${prefs.sttProvider.short} 網站）", true) {
+                        Setup.openWeb(this@GuideActivity, prefs.sttProvider.keyUrl)
                     })
                 }
                 addView(button(item.button, true) { item.action() })
             }
         }, cardParams())
+    }
+
+    /** 選 Groq 或 OpenAI；選了之後整頁重畫，下面的申請步驟跟著換。 */
+    private fun providerPicker() = RadioGroup(this).apply {
+        setPadding(0, dp(6), 0, 0)
+        for ((i, p) in LlmProvider.stt.withIndex()) {
+            val m = Setup.mainOption(p)
+            addView(RadioButton(context).apply {
+                id = 4000 + i
+                text = "${m.name}\n${m.note}"
+                textSize = 15f
+                setPadding(paddingLeft, dp(4), paddingRight, dp(4))
+            })
+        }
+        check(4000 + LlmProvider.stt.indexOf(prefs.sttProvider))
+        setOnCheckedChangeListener { _, id ->
+            LlmProvider.stt.getOrNull(id - 4000)?.let { prefs.chooseMainProvider(it); post { render() } }
+        }
     }
 
     private fun openSettings(target: String?) {

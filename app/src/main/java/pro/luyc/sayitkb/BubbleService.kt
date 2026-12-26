@@ -365,7 +365,7 @@ class BubbleService : Service() {
             return
         }
         if (!prefs.hasApiKey()) {
-            toast("還沒設定 Groq API key：打開 Say It Out 設定頁")
+            toast("還沒設定 ${prefs.sttProvider.short} API key：打開 Say It Out 設定頁")
             return
         }
         val err = recorder.start { main.post { if (recorder.isRecording) stopAndProcess() } }

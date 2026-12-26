@@ -59,15 +59,15 @@ class Prefs(context: Context) {
     private fun keyName(p: LlmProvider) =
         if (p == LlmProvider.GROQ) "api_key_enc" else "api_key_enc_${p.id}"
 
-    fun saveApiKey(key: String, p: LlmProvider = LlmProvider.GROQ) {
+    fun saveApiKey(key: String, p: LlmProvider) {
         sp.edit().putString(keyName(p), SecretBox.encrypt(key.trim())).apply()
     }
 
-    fun clearApiKey(p: LlmProvider = LlmProvider.GROQ) {
+    fun clearApiKey(p: LlmProvider) {
         sp.edit().remove(keyName(p)).apply()
     }
 
-    fun apiKey(p: LlmProvider = LlmProvider.GROQ): String? {
+    fun apiKey(p: LlmProvider): String? {
         val enc = sp.getString(keyName(p), null) ?: return null
         return runCatching { SecretBox.decrypt(enc) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
@@ -123,16 +123,41 @@ class Prefs(context: Context) {
         e.apply()
     }
 
-    var whisperModel: String
-        get() = sp.getString("whisper_model", null) ?: GroqClient.WHISPER_MODEL
-        set(v) = sp.edit().putString("whisper_model", v).apply()
+    // ---------- 語音轉文字服務（步驟 3 選的那一家） ----------
+
+    val sttProvider: LlmProvider
+        get() = LlmProvider.of(sp.getString("stt_provider", null)).takeIf { it in LlmProvider.stt } ?: LlmProvider.GROQ
+
+    /**
+     * 換主要服務。AI 整理原本跟主要服務同一家、或那一家還沒有 key 時，一起換過去，
+     * 這樣只要一把 key 就能用；已經另外設定好別家（例如 Claude）的不動。
+     */
+    fun chooseMainProvider(p: LlmProvider) {
+        val old = sttProvider
+        if (p !in LlmProvider.stt || p == old) return
+        val moveCleanup = llmProvider == old || !hasKey(llmProvider)
+        sp.edit().putString("stt_provider", p.id).apply()
+        if (moveCleanup) llmProvider = p
+    }
+
+    private fun sttModelKey(p: LlmProvider) =
+        if (p == LlmProvider.GROQ) "whisper_model" else "stt_model_${p.id}"
+
+    fun sttModel(p: LlmProvider = sttProvider): String {
+        val options = Models.forStt(p)
+        val saved = sp.getString(sttModelKey(p), null)
+        return (options.firstOrNull { it.id == saved } ?: options.first()).id
+    }
+
+    fun setSttModel(p: LlmProvider, m: String) = sp.edit().putString(sttModelKey(p), m).apply()
 
     /** 泡泡不透明度 20–100（%）。 */
     var bubbleAlpha: Int
         get() = sp.getInt("bubble_alpha", 50)
         set(v) = sp.edit().putInt("bubble_alpha", v.coerceIn(20, 100)).apply()
 
-    fun hasApiKey(): Boolean = apiKey() != null
+    /** 主要服務（步驟 3）的 key 設好了沒。 */
+    fun hasApiKey(): Boolean = hasKey(sttProvider)
 }
 
 /** 用 Android Keystore（硬體保護的金鑰）加密 API key 後才存檔；程式碼與 log 都不會出現明文。 */

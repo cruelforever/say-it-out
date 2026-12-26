@@ -11,10 +11,17 @@ object Models {
 
     const val CUSTOM = "__custom__"
 
-    val whisper = listOf(
+    private val groqStt = listOf(
         ModelOption("whisper-large-v3", "Whisper Large V3（預設）", "最準確・每小時錄音 $0.111"),
         ModelOption("whisper-large-v3-turbo", "Whisper Large V3 Turbo", "較快、便宜約 1/3・準確度略低・每小時 $0.04"),
     )
+
+    /** OpenAI 官方建議的錄音轉文字模型（舊的 whisper-1、gpt-4o-transcribe 系列 2027-02-26 關閉）。 */
+    private val openAiStt = listOf(
+        ModelOption("gpt-transcribe", "GPT Transcribe（預設）", "每小時錄音 $0.27"),
+    )
+
+    fun forStt(p: LlmProvider): List<ModelOption> = if (p == LlmProvider.OPENAI) openAiStt else groqStt
 
     fun forProvider(p: LlmProvider): List<ModelOption> = when (p) {
         LlmProvider.GROQ -> listOf(
@@ -24,7 +31,7 @@ object Models {
         )
         LlmProvider.ANTHROPIC -> listOf(
             ModelOption("claude-haiku-5-5", "Claude Haiku 5.5（預設）", "新一代・快・便宜（$0.10／$0.50）"),
-            ModelOption("claude-haiku-4-5-20251001", "Claude Haiku 4.5", "上一代・較貴（$1／$5）・你電腦上的翻譯工具在用這個"),
+            ModelOption("claude-haiku-4-5-20251001", "Claude Haiku 4.5", "上一代・較貴（$1／$5）"),
         )
         LlmProvider.OPENAI -> listOf(
             ModelOption("gpt-6-luna", "GPT-6 Luna（預設）", "最快・最便宜（$0.10／$0.50）"),

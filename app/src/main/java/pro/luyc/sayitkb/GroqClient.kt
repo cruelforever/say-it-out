@@ -8,25 +8,70 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-class GroqException(message: String) : Exception(message)
+class GroqException(message: String, val code: Int = 0) : Exception(message)
 
-/** 可選的 AI 整理服務。轉文字（Whisper）一律用 Groq。 */
-enum class LlmProvider(val id: String, val label: String, val defaultModel: String, val keyHint: String) {
-    GROQ("groq", "Groq（預設，最快）", "openai/gpt-oss-120b", "gsk_"),
-    ANTHROPIC("anthropic", "Claude", "claude-haiku-5-5", "sk-ant-"),
-    OPENAI("openai", "OpenAI", "gpt-6-luna", "sk-");
+/**
+ * AI 服務。「AI 整理」三家都能用；「語音轉文字」只有 [stt] 的那幾家能用。
+ * [short] 用在訊息裡，[label] 用在選單。
+ */
+enum class LlmProvider(
+    val id: String, val short: String, val label: String, val defaultModel: String,
+    val keyHint: String, val keyUrl: String
+) {
+    GROQ("groq", "Groq", "Groq（預設，最快）", "openai/gpt-oss-120b", "gsk_", "https://console.groq.com/keys"),
+    ANTHROPIC("anthropic", "Claude", "Claude", "claude-haiku-5-5", "sk-ant-", "https://platform.claude.com/settings/keys"),
+    OPENAI("openai", "OpenAI", "OpenAI", "gpt-6-luna", "sk-", "https://platform.openai.com/api-keys");
 
     companion object {
+        /** 能做語音轉文字的服務。 */
+        val stt = listOf(GROQ, OPENAI)
+
         fun of(id: String?): LlmProvider = values().firstOrNull { it.id == id } ?: GROQ
+
+        /** 從開頭判斷是哪一家的 key；看不出來回傳 null。 */
+        fun ofKey(key: String): LlmProvider? = when {
+            key.startsWith("gsk_") -> GROQ
+            key.startsWith("sk-ant-") -> ANTHROPIC
+            key.startsWith("sk-") -> OPENAI
+            else -> null
+        }
     }
 }
 
-/** Groq 轉文字（Whisper）。參數照 SayIt 桌面版。 */
-object GroqClient {
-    private const val BASE = "https://api.groq.com/openai/v1"
-    const val WHISPER_MODEL = "whisper-large-v3"
+/** 語音轉文字。Groq 的參數照 SayIt 桌面版；OpenAI 照官方文件（gpt-transcribe，2026-12-26 查）。 */
+object SttClient {
 
-    fun transcribe(apiKey: String, audio: File, prompt: String?, model: String = WHISPER_MODEL): String {
+    fun transcribe(p: LlmProvider, apiKey: String, audio: File, terms: List<String>, model: String): String =
+        if (p == LlmProvider.OPENAI) openAi(apiKey, audio, terms, model) else groq(apiKey, audio, terms, model)
+
+    private fun groq(apiKey: String, audio: File, terms: List<String>, model: String) = post(
+        LlmProvider.GROQ, "https://api.groq.com/openai/v1/audio/transcriptions", apiKey, audio,
+        listOf(
+            "model" to model, "language" to "zh", "response_format" to "json", "temperature" to "0",
+            "prompt" to Prompts.whisperPrompt(terms)
+        )
+    )
+
+    private fun openAi(apiKey: String, audio: File, terms: List<String>, model: String): String {
+        val url = "https://api.openai.com/v1/audio/transcriptions"
+        // 語言用 languages[]（取代舊的 language）；中英夾雜所以兩個都給
+        val base = listOf("model" to model, "languages[]" to "zh-tw", "languages[]" to "en")
+        val hints = listOf("prompt" to Prompts.whisperPrompt(emptyList())) +
+            terms.filter { t -> t.none { it in "<>\r\n" } }.take(MAX_KEYWORDS).map { "keywords[]" to it }
+        return try {
+            post(LlmProvider.OPENAI, url, apiKey, audio, base + hints)
+        } catch (e: GroqException) {
+            // 只要有一個提示不合規定，OpenAI 會退回整個要求：不帶提示再試一次
+            if (e.code != 400) throw e
+            post(LlmProvider.OPENAI, url, apiKey, audio, base)
+        }
+    }
+
+    private const val MAX_KEYWORDS = 50
+
+    private fun post(
+        p: LlmProvider, url: String, apiKey: String, audio: File, fields: List<Pair<String, String>>
+    ): String {
         val boundary = "----SayItKb" + UUID.randomUUID().toString().replace("-", "")
         val body = ByteArrayOutputStream()
 
@@ -37,11 +82,7 @@ object GroqClient {
             body.write("\r\n".toByteArray())
         }
 
-        field("model", model)
-        field("language", "zh")
-        field("response_format", "json")
-        field("temperature", "0")
-        if (!prompt.isNullOrBlank()) field("prompt", prompt)
+        for ((k, v) in fields) field(k, v)
 
         body.write("--$boundary\r\n".toByteArray())
         body.write(
@@ -52,8 +93,7 @@ object GroqClient {
         body.write("\r\n--$boundary--\r\n".toByteArray())
 
         val json = Http.post(
-            "Groq",
-            "$BASE/audio/transcriptions",
+            p.short, url,
             mapOf("Authorization" to "Bearer $apiKey"),
             "multipart/form-data; boundary=$boundary",
             body.toByteArray(),
@@ -100,7 +140,7 @@ object LlmClient {
             }
         }
         val json = Http.post(
-            provider.label, url,
+            provider.short, url,
             mapOf("Authorization" to "Bearer $apiKey"),
             "application/json; charset=utf-8",
             req.toString().toByteArray(Charsets.UTF_8),
@@ -158,7 +198,7 @@ internal object Http {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw GroqException(describeError(service, code, text))
+            if (code !in 200..299) throw GroqException(describeError(service, code, text), code)
             return text
         } catch (e: GroqException) {
             throw e
@@ -179,7 +219,8 @@ internal object Http {
             401 -> "$service API key 無效（401），請到設定頁重新貼上"
             404 -> "$service 找不到這個模型（404），請檢查模型名稱"
             413 -> "錄音檔太大（413），請講短一點"
-            429 -> "$service 用量暫時達上限（429），稍後再試"
+            429 -> if ("insufficient_quota" in body) "$service 帳戶沒有餘額（429），請到 $service 網站儲值，或在設定換一家"
+            else "$service 用量達上限（429）。免費方案有次數限制，請稍後再試，或在設定換一家"
             else -> "$service 錯誤 $code：" + (apiMsg ?: body.take(120))
         }
     }

@@ -60,6 +60,14 @@ class SettingsActivity : Activity() {
     private lateinit var llmKeyState: TextView
     private lateinit var llmKeyInput: EditText
     private lateinit var keyInput: EditText
+    private lateinit var llmKeyRow: LinearLayout
+    private lateinit var mainGroup: RadioGroup
+    private lateinit var llmApplyButton: Button
+    private lateinit var mainHint: TextView
+    private lateinit var applyKeyButton: Button
+    private lateinit var sttHeader: TextView
+    private lateinit var sttGroup: RadioGroup
+    private lateinit var aiHeader: TextView
     private lateinit var vocabInput: EditText
     private lateinit var vocabSearch: EditText
     private lateinit var vocabCount: TextView
@@ -97,23 +105,41 @@ class SettingsActivity : Activity() {
         col.addView(info("系統會警告「可能收集你輸入的文字」，這是所有第三方鍵盤都會出現的標準警告。"))
 
         // 3. API key
-        keyHeader = header("步驟 3：Groq API key")
+        keyHeader = header("步驟 3：選一家 AI 服務，貼上 key")
         col.addView(keyHeader)
+        col.addView(info("只要一家的一把 key 就能用，轉文字和 AI 整理都靠它。"))
+        mainGroup = RadioGroup(this).apply {
+            for ((i, p) in LlmProvider.stt.withIndex()) addView(optionButton(4000 + i, Setup.mainOption(p)))
+            check(4000 + LlmProvider.stt.indexOf(prefs.sttProvider))
+            setOnCheckedChangeListener { _, id ->
+                val p = LlmProvider.stt.getOrNull(id - 4000) ?: return@setOnCheckedChangeListener
+                dropFocus()
+                prefs.chooseMainProvider(p)
+                keyInput.setText("")
+                buildSttOptions()
+                providerGroup.check(1000 + prefs.llmProvider.ordinal)
+                refresh()
+            }
+        }
+        col.addView(mainGroup)
+        mainHint = info()
+        col.addView(mainHint)
+        applyKeyButton = button("") { Setup.openWeb(this, prefs.sttProvider.keyUrl) }
+        col.addView(applyKeyButton)
         keyState = info()
         col.addView(keyState)
         keyInput = EditText(this).apply {
-            hint = "貼上 gsk_ 開頭的 key"
+            isSingleLine = true // 要放在 inputType 前面，不然會把密碼黑點蓋掉、變成明碼
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            isSingleLine = true
         }
         col.addView(keyInput)
         val keyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         keyRow.addView(button("儲存 key") { saveKey() }, weight())
         keyRow.addView(button("清除 key") {
-            prefs.clearApiKey(); refresh(); toast("已清除")
+            prefs.clearApiKey(prefs.sttProvider); refresh(); toast("已清除")
         }, weight())
         col.addView(keyRow)
-        col.addView(info("key 用手機的 Android Keystore 加密保存，不會顯示也不會上傳到 Groq 以外的地方。"))
+        col.addView(info("key 用手機的 Android Keystore 加密保存，不會顯示，也只會傳給它所屬的那一家服務。\n想用 Claude？Claude 在這個 app 只能做「AI 整理」：先在這裡設好一家，再到下面的「AI 服務」選 Claude。"))
 
         // 泡泡模式
         col.addView(section("泡泡", "泡泡模式（不用切換輸入法）"))
@@ -184,19 +210,14 @@ class SettingsActivity : Activity() {
         })
 
         // AI 整理服務
-        col.addView(section("AI 服務", "AI 整理服務"))
-        col.addView(info("講完的話分兩步處理：①轉成文字（固定用 Groq）②AI 整理。下面兩步都可以選模型。價格是每 100 萬 token（輸入／輸出）的美元，一次語音輸入通常只用幾百 token，費用極低。"))
-        col.addView(header("① 轉文字模型（Groq Whisper）"))
-        col.addView(RadioGroup(this).apply {
-            for ((i, m) in Models.whisper.withIndex()) {
-                addView(optionButton(3000 + i, m))
-            }
-            val idx = Models.whisper.indexOfFirst { it.id == prefs.whisperModel }.coerceAtLeast(0)
-            check(3000 + idx)
-            setOnCheckedChangeListener { _, id ->
-                Models.whisper.getOrNull(id - 3000)?.let { prefs.whisperModel = it.id; toast("轉文字模型：${it.name}") }
-            }
-        })
+        aiHeader = section("AI 服務", "AI 整理服務")
+        col.addView(aiHeader)
+        col.addView(info("講完的話分兩步處理：①轉成文字（用步驟 3 選的那一家）②AI 整理（可以換成別家）。兩步都可以選模型。價格是每 100 萬 token（輸入／輸出）的美元，一次語音輸入通常只用幾百 token，費用極低。"))
+        sttHeader = header("")
+        col.addView(sttHeader)
+        sttGroup = RadioGroup(this)
+        col.addView(sttGroup)
+        buildSttOptions()
         col.addView(header("② AI 整理服務"))
         providerGroup = RadioGroup(this)
         for ((i, p) in LlmProvider.values().withIndex()) {
@@ -208,6 +229,7 @@ class SettingsActivity : Activity() {
         providerGroup.check(1000 + prefs.llmProvider.ordinal)
         providerGroup.setOnCheckedChangeListener { _, checkedId ->
             val p = LlmProvider.values()[checkedId - 1000]
+            dropFocus()
             prefs.llmProvider = p
             buildModelOptions(p)
             refresh()
@@ -226,12 +248,14 @@ class SettingsActivity : Activity() {
         buildModelOptions(prefs.llmProvider)
         llmKeyState = info()
         col.addView(llmKeyState)
+        llmApplyButton = button("") { Setup.openWeb(this, prefs.llmProvider.keyUrl) }
+        col.addView(llmApplyButton)
         llmKeyInput = EditText(this).apply {
+            isSingleLine = true // 要放在 inputType 前面，不然會把密碼黑點蓋掉、變成明碼
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            isSingleLine = true
         }
         col.addView(llmKeyInput)
-        val llmKeyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        llmKeyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         llmKeyRow.addView(button("儲存這家的 key") { saveLlmKey() }, weight())
         llmKeyRow.addView(button("清除這家的 key") {
             prefs.clearApiKey(prefs.llmProvider); refresh(); toast("已清除")
@@ -326,7 +350,7 @@ class SettingsActivity : Activity() {
         }
         col.addView(info("Say It Out 參考並沿用了開源專案 SayIt（chenjackle45/SayIt，MIT 授權，著作權人 Tai-Cheng Chen）的繁中校對提示詞與部分做法，不是 SayIt 官方版；麥克風圖形來自 Material Icons（Apache 2.0）。"))
         col.addView(button("查看第三方授權聲明全文") { showRaw("第三方授權聲明", R.raw.third_party_notices) })
-        col.addView(info("\nSay It Out ${versionLabel()}\n轉文字：${GroqClient.WHISPER_MODEL}\n整理：見「AI 整理服務」\n內建簡轉繁：${if (Hant.available) "可用" else "這台手機沒有，改靠 AI 整理轉繁"}"))
+        col.addView(info("\nSay It Out ${versionLabel()}\n轉文字與整理：見「AI 服務」\n內建簡轉繁：${if (Hant.available) "可用" else "這台手機沒有，改靠 AI 整理轉繁"}"))
 
         // 贊助：只有完整版、而且設定了贊助網址才出現（Google Play 不允許 app 內連到外部付款頁）
         if (!BuildConfig.IS_PLAY && BuildConfig.SPONSOR_URL.isNotEmpty()) {
@@ -370,6 +394,7 @@ class SettingsActivity : Activity() {
         val target = when (i?.getStringExtra(EXTRA_TARGET)) {
             "key" -> keyHeader
             "vocab" -> vocabHeader
+            "ai" -> aiHeader
             else -> return
         }
         scroll.post { scroll.scrollTo(0, target.top) }
@@ -586,7 +611,12 @@ class SettingsActivity : Activity() {
         val imeOk = imm.enabledInputMethodList.any { it.packageName == packageName }
         imeState.text = if (imeOk) "✅ 已啟用" else "❌ 尚未啟用：在清單裡打開「Say It Out 語音鍵盤」"
 
-        keyState.text = if (prefs.hasApiKey()) "✅ 已設定" else "❌ 尚未設定"
+        val main = prefs.sttProvider
+        mainGroup.check(4000 + LlmProvider.stt.indexOf(main)) // 在使用教學換過的話，回來要跟著變
+        keyState.text = if (prefs.hasApiKey()) "✅ ${main.short} key 已設定" else "❌ ${main.short} key 尚未設定"
+        setHint(keyInput, "貼上 ${main.keyHint} 開頭的 key")
+        mainHint.text = Setup.keySteps(main)
+        applyKeyButton.text = "申請 key（開啟 ${main.short} 網站）"
         overlayState.text = if (Settings.canDrawOverlays(this)) "✅ 已授權顯示在上層" else "❌ 尚未授權顯示在上層"
         statsView.text = if (prefs.dictations == 0) "還沒有使用紀錄"
         else "已使用 ${prefs.daysUsed} 天（自 ${prefs.firstUseDay.replace('-', '/')} 起）・共輸入 ${"%,d".format(prefs.charsTotal)} 字・${prefs.dictations} 次"
@@ -595,13 +625,18 @@ class SettingsActivity : Activity() {
         bubbleSwitch.text = if (BubbleService.running) "🟢 Say It Out 泡泡：開" else "⚪ Say It Out 泡泡：關"
         updatingSwitch = false
         val p = prefs.llmProvider
-        if (p == LlmProvider.GROQ) {
-            llmKeyState.text = "Groq 直接沿用步驟 3 的 key"
+        if (p == main) {
+            llmKeyState.text = "跟步驟 3 同一家，直接沿用那把 key"
             llmKeyInput.visibility = View.GONE
+            llmKeyRow.visibility = View.GONE
+            llmApplyButton.visibility = View.GONE
         } else {
-            llmKeyState.text = if (prefs.hasKey(p)) "✅ ${p.label} key 已設定" else "❌ ${p.label} key 尚未設定（沒設定時會直接送出原文）"
+            llmKeyState.text = if (prefs.hasKey(p)) "✅ ${p.short} key 已設定" else "❌ ${p.short} key 尚未設定（沒設定時會直接送出原文）"
             llmKeyInput.visibility = View.VISIBLE
-            llmKeyInput.hint = "貼上 ${p.keyHint} 開頭的 ${p.label} key"
+            llmKeyRow.visibility = View.VISIBLE
+            llmApplyButton.visibility = View.VISIBLE
+            llmApplyButton.text = "申請 key（開啟 ${p.short} 網站）"
+            setHint(llmKeyInput, "貼上 ${p.keyHint} 開頭的 ${p.short} key")
         }
         val todo = listOf(Setup.micOk(this), prefs.hasApiKey(), Setup.overlayOk(this), Setup.autofillOk(this)).count { !it }
         guideButton.text = if (todo == 0) "使用教學" else "使用教學（還有 $todo 項沒開）"
@@ -725,13 +760,24 @@ class SettingsActivity : Activity() {
         when {
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
                 toast("請先完成步驟 1：授權麥克風")
-            !prefs.hasApiKey() -> toast("請先完成步驟 3：設定 Groq API key")
+            !prefs.hasApiKey() -> toast("請先完成步驟 3：設定 ${prefs.sttProvider.short} API key")
             !Settings.canDrawOverlays(this) -> toast("請先授權「顯示在其他應用程式上層」")
             else -> {
                 // 必須在 app 開著的時候啟動，Android 才允許泡泡在背景使用麥克風
                 startForegroundService(Intent(this, BubbleService::class.java))
             }
         }
+    }
+
+    /** 放開輸入框並收起鍵盤。游標還留在某個輸入框時，下面的選項一變，畫面就會跳回那個輸入框。 */
+    private fun dropFocus() {
+        val v = currentFocus ?: return
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+        v.clearFocus()
+    }
+
+    private fun setHint(e: EditText, h: String) {
+        if (e.hint?.toString() != h) e.hint = h
     }
 
     // ---------- 模型選項 ----------
@@ -745,9 +791,36 @@ class SettingsActivity : Activity() {
         setPadding(paddingLeft, dp(4), paddingRight, dp(4))
     }
 
+    /** ① 轉文字的模型清單，跟著步驟 3 選的服務變。 */
+    private fun buildSttOptions() {
+        val p = prefs.sttProvider
+        val options = Models.forStt(p)
+        sttHeader.text = "① 轉文字模型（${p.short}）"
+        sttGroup.setOnCheckedChangeListener(null)
+        sttGroup.clearCheck() // 先清掉，不然新清單的同一個位置不會亮
+        sttGroup.removeAllViews()
+        for ((i, m) in options.withIndex()) sttGroup.addView(optionButton(3000 + i, m))
+        sttGroup.check(3000 + options.indexOfFirst { it.id == prefs.sttModel(p) })
+        sttGroup.setOnCheckedChangeListener { _, id ->
+            options.getOrNull(id - 3000)?.let { prefs.setSttModel(p, it.id); toast("轉文字模型：${it.name}") }
+        }
+    }
+
+    /** key 明顯是別家的就不存，免得把 key 傳給不對的公司。回傳 true＝擋下。 */
+    private fun wrongKey(k: String, p: LlmProvider): Boolean {
+        val owner = LlmProvider.ofKey(k)
+        if (owner != null && owner != p) {
+            Toast.makeText(this, "這是 ${owner.short} 的 key，這裡要貼 ${p.short} 的，沒有儲存", Toast.LENGTH_LONG).show()
+            return true
+        }
+        if (owner == null) toast("提醒：${p.short} key 通常是 ${p.keyHint} 開頭，已照樣儲存")
+        return false
+    }
+
     private fun buildModelOptions(p: LlmProvider) {
         val options = Models.forProvider(p)
         modelGroup.setOnCheckedChangeListener(null)
+        modelGroup.clearCheck() // 先清掉，不然新清單的同一個位置不會亮
         modelGroup.removeAllViews()
         for ((i, m) in options.withIndex()) modelGroup.addView(optionButton(2000 + i, m))
         modelGroup.addView(optionButton(2999, ModelOption(Models.CUSTOM, "自訂", "手動輸入模型名稱（有新模型、清單還沒更新時用）")))
@@ -780,24 +853,27 @@ class SettingsActivity : Activity() {
 
     private fun saveLlmKey() {
         val p = prefs.llmProvider
-        if (p == LlmProvider.GROQ) { toast("Groq 用步驟 3 的 key"); return }
         val k = llmKeyInput.text.toString().trim()
         if (k.isEmpty()) { toast("請先貼上 key"); return }
+        if (wrongKey(k, p)) return
         prefs.saveApiKey(k, p)
         saveCustomModelIfAny()
         llmKeyInput.setText("")
+        dropFocus()
         refresh()
-        toast("${p.label} key 已加密儲存")
+        toast("${p.short} key 已加密儲存")
     }
 
     private fun saveKey() {
         val k = keyInput.text.toString().trim()
         if (k.isEmpty()) { toast("請先貼上 key"); return }
-        if (!k.startsWith("gsk_")) toast("提醒：Groq key 通常是 gsk_ 開頭，已照樣儲存")
-        prefs.saveApiKey(k)
+        val p = prefs.sttProvider
+        if (wrongKey(k, p)) return
+        prefs.saveApiKey(k, p)
         keyInput.setText("")
+        dropFocus()
         refresh()
-        toast("key 已加密儲存")
+        toast("${p.short} key 已加密儲存")
     }
 
     private fun saveSettings() {

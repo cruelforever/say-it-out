@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
  * 只有麥克風的語音鍵盤。
  * - 按住說話、放開送出（按超過 0.5 秒＝按住模式）
  * - 點一下開始、再點一下結束（點擊模式）
- * 流程：錄音 → Groq Whisper → 簡轉繁 → gpt-oss-120b 整理 → 送進目前的輸入框。
+ * 流程：錄音 → 語音轉文字 → 簡轉繁 → AI 整理 → 送進目前的輸入框。
  */
 class MicKeyboardService : InputMethodService() {
 
@@ -199,7 +199,7 @@ class MicKeyboardService : InputMethodService() {
     private fun readinessMessage(): String? = when {
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
             "還沒授權麥克風：按 ⚙ 到設定頁授權"
-        !prefs.hasApiKey() -> "還沒設定 Groq API key：按 ⚙ 到設定頁貼上"
+        !prefs.hasApiKey() -> "還沒設定 ${prefs.sttProvider.short} API key：按 ⚙ 到設定頁貼上"
         else -> null
     }
 
